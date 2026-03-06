@@ -1,6 +1,18 @@
 ┌─ Summary ──────────────────────────────────────────────────────────────────┐
 │                                                                            │
-│  This project collects algorithms for ranking and unranking Lyndon words   │
-│  over finite alphabets.                                                    │
+│  This project provides implementations of algorithms for ranking and       │
+│  unranking Lyndon words over finite alphabets.                             │
+│                                                                            │
+│  The first routines recognize necklace prefixes and cyclic rotations.      │
+│                                                                            │
+└────────────────────────────────────────────────────────────────────────────┘
+
+┌─ Usage ────────────────────────────────────────────────────────────────────┐
+│                                                                            │
+│  A C11 compiler and GNU make are required.                                 │
+│                                                                            │
+│  Type `make` to build the library `liborb.a`, and `make test` to run the   │
+│  correctness tests. Public headers are in `include/orb`; examples are in   │
+│  `src/test`.                                                               │
 │                                                                            │
 └────────────────────────────────────────────────────────────────────────────┘

@@ -1,0 +1,4 @@
+*.o
+/liborb.a
+/src/test/t-*
+!/src/test/t-*.c

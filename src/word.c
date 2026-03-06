@@ -1,0 +1,76 @@
+#include "orb/word.h"
+
+void fill_word(int *word, int n, int symbol) {
+  for (int i = 1; i <= n; i++) {
+    word[i] = symbol;
+  }
+}
+
+// Sawada--Williams (2017), Algorithm 1, Lyn, adapted.
+int scan_fkm(const int *w, int n, int *drop) {
+  int p = 1;
+  *drop = 0;
+  for (int i = 2; i <= n; i++) {
+    if (w[i] < w[i - p]) {
+      *drop = 1;
+      return p;
+    }
+    if (w[i] > w[i - p]) {
+      p = i;
+    }
+  }
+  return p;
+}
+
+int get_fkm_period(const int *w, int n) {
+  int drop = 0;
+  return scan_fkm(w, n, &drop);
+}
+
+int is_prenecklace(const int *w, int n) {
+  int drop = 0;
+  (void)scan_fkm(w, n, &drop);
+  return !drop;
+}
+
+int get_necklace_period(const int *w, int n) {
+  int drop = 0;
+  int p = scan_fkm(w, n, &drop);
+  return !drop && n % p == 0 ? p : 0;
+}
+
+int is_necklace(const int *w, int n) {
+  return get_necklace_period(w, n) != 0;
+}
+
+// Sawada--Williams (2017), Algorithm 1, LargestNecklace.
+void find_largest_necklace(int *neck, const int *w, int n, int q) {
+  for (int i = 1; i <= n; i++) {
+    neck[i] = w[i];
+  }
+  while (!is_necklace(neck, n)) {
+    int p = get_fkm_period(neck, n);
+    neck[p]--;
+    for (int i = p + 1; i <= n; i++) {
+      neck[i] = q;
+    }
+  }
+}
+
+void find_least_rotation(int *rot, const int *v, int n) {
+  int best = 0;
+  for (int s = 1; s < n; s++) {
+    for (int i = 0; i < n; i++) {
+      int d = v[1 + (((size_t)s + i) % n)] - v[1 + (((size_t)best + i) % n)];
+      if (d < 0) {
+        best = s;
+      }
+      if (d != 0) {
+        break;
+      }
+    }
+  }
+  for (int i = 0; i < n; i++) {
+    rot[1 + i] = v[1 + (((size_t)best + i) % n)];
+  }
+}
