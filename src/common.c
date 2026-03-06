@@ -1,0 +1,31 @@
+#include "orb/common.h"
+
+void assert_length(int n) {
+  size_t width = (size_t)n + 2;
+  if (n < 1 || width > (size_t)INT_MAX / width ||
+      width * width > SIZE_MAX / sizeof(fmpz)) {
+    flint_throw(FLINT_DOMERR, "lyndon: unsupported word length\n");
+  }
+}
+
+void assert_linear_length(int n) {
+  if (n < 1 || n >= INT_MAX || (size_t)n + 1 > SIZE_MAX / sizeof(fmpz) ||
+      (size_t)n + 1 > SIZE_MAX / sizeof(int)) {
+    flint_throw(FLINT_DOMERR, "lyndon: unsupported word length\n");
+  }
+}
+
+void assert_alphabet(int q, int minimum) {
+  if (q < minimum) {
+    flint_throw(FLINT_DOMERR, "alphabet: expected at least %d symbols\n",
+                minimum);
+  }
+}
+
+void assert_word(const int *word, int n, int q) {
+  for (int i = 1; i <= n; i++) {
+    if (word[i] < 1 || word[i] > q) {
+      flint_throw(FLINT_DOMERR, "word: symbol outside 1..q\n");
+    }
+  }
+}

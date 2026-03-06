@@ -1,5 +1,6 @@
 CFLAGS = -std=c11 -Wall -Wextra -pedantic -O3 -march=native -Iinclude
-LIB_OBJ = $(patsubst %.c,%.o,$(wildcard src/*.c))
+LDLIBS = -lflint -lgmp -lm
+LIB_OBJ = $(patsubst %.c,%.o,$(wildcard src/*.c src/math/*.c))
 TESTS = $(basename $(wildcard src/test/t-*.c))
 LIB = liborb.a
 
