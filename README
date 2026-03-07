@@ -3,16 +3,32 @@
 │  This project provides implementations of algorithms for ranking and       │
 │  unranking Lyndon words over finite alphabets.                             │
 │                                                                            │
-│  The first routines recognize necklace prefixes and cyclic rotations.      │
+│  The implementations are written in C and use FLINT for exact arithmetic.  │
+│                                                                            │
+└────────────────────────────────────────────────────────────────────────────┘
+
+┌─ Algorithms ───────────────────────────────────────────────────────────────┐
+│                                                                            │
+│  The following ranking algorithm is implemented.                           │
+│                                                                            │
+│    sw                                                                      │
+│      Prefix and suffix counting [1, Section 3.2] and [2].                  │
 │                                                                            │
 └────────────────────────────────────────────────────────────────────────────┘
 
 ┌─ Usage ────────────────────────────────────────────────────────────────────┐
 │                                                                            │
-│  A C11 compiler and GNU make are required.                                 │
+│  A C11 compiler, GNU make and FLINT 3 with its GMP dependency are          │
+│  required.                                                                 │
 │                                                                            │
 │  Type `make` to build the library `liborb.a`, and `make test` to run the   │
 │  correctness tests. Public headers are in `include/orb`; examples are in   │
 │  `src/test`.                                                               │
 │                                                                            │
+│  Word symbols and ranks are one-based. Ranking accepts arbitrary word      │
+│  thresholds.                                                               │
+│                                                                            │
 └────────────────────────────────────────────────────────────────────────────┘
+
+[1] https://doi.org/10.1016/j.jda.2017.01.003
+[2] https://www.socs.uoguelph.ca/~sawada/prog/ranking_necklaces.c

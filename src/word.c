@@ -1,4 +1,5 @@
 #include "orb/word.h"
+#include "orb/math.h"
 
 void fill_word(int *word, int n, int symbol) {
   for (int i = 1; i <= n; i++) {
@@ -73,4 +74,9 @@ void find_least_rotation(int *rot, const int *v, int n) {
   for (int i = 0; i < n; i++) {
     rot[1 + i] = v[1 + (((size_t)best + i) % n)];
   }
+}
+
+void rank_lyndon(fmpz_t rank, const int *word, orb_ctx_t ctx) {
+  assert_word(word, ctx->n, ctx->q);
+  rank_sw(ctx, rank, word);
 }

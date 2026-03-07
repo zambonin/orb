@@ -1,16 +1,32 @@
-#include "orb/word.h"
-#include <assert.h>
-#include <stdio.h>
+#include "orb/test.h"
+
+static void check_cell(int n, int k) {
+  orb_ctx_t ctx = alloc_ctx(n, k);
+  int word[10] = {0};
+  fmpz_t expected, actual, total;
+  ulong words = n_pow((ulong)k, (ulong)n);
+  FMPZ_INIT(expected, actual, total);
+  for (ulong code = 0; code < words; code++) {
+    set_test_word(word, n, k, code);
+    int lyndon = get_test_period(word, n) == n;
+    fmpz_add_ui(expected, expected, (ulong)lyndon);
+    rank_lyndon(actual, word, ctx);
+    CHECK(fmpz_equal(actual, expected));
+  }
+  count_lyndon(total, n, k);
+  CHECK(fmpz_equal(total, expected));
+  free_ctx(ctx);
+  FMPZ_CLEAR(expected, actual, total);
+}
 
 int main(void) {
-  int w[] = {0, 1, 2, 1}, v[] = {0, 2, 1, 1}, out[4];
-  assert(is_prenecklace(w, 3));
-  assert(!is_necklace(w, 3));
-  find_largest_necklace(out, w, 3, 2);
-  assert(out[1] == 1 && out[2] == 1 && out[3] == 2);
-  assert(get_necklace_period(out, 3) == 3);
-  find_least_rotation(out, v, 3);
-  assert(out[1] == 1 && out[2] == 1 && out[3] == 2);
-  puts("word: necklace prefixes and rotations checked");
+  const int limits[] = {0, 4, 9, 6, 5};
+  for (int k = 1; k <= 4; k++) {
+    for (int n = 1; n <= limits[k]; n++) {
+      check_cell(n, k);
+    }
+  }
+  flint_cleanup_master();
+  puts("lyndon: enumerated thresholds checked");
   return 0;
 }
