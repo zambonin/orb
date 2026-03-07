@@ -21,3 +21,16 @@ void count_lyndon(fmpz_t out, int n, int q) {
   fmpz_divexact_ui(out, out, (ulong)n);
   fmpz_clear(term);
 }
+
+int search_first(int lo, int hi, search_predicate_t predicate, void *context) {
+  while (lo < hi) {
+    unsigned int span = (unsigned int)hi - (unsigned int)lo;
+    int mid = lo + (int)(span / 2);
+    if (predicate(mid, context)) {
+      hi = mid;
+    } else {
+      lo = mid + 1;
+    }
+  }
+  return lo;
+}
