@@ -9,10 +9,11 @@
 
 ┌─ Algorithms ───────────────────────────────────────────────────────────────┐
 │                                                                            │
-│  The following ranking algorithm is implemented.                           │
+│  The following methods provide both ranking and unranking.                 │
 │                                                                            │
 │    sw                                                                      │
 │      Prefix and suffix counting [1, Section 3.2] and [2].                  │
+│      Unranking uses binary search [1, Section 4].                          │
 │                                                                            │
 └────────────────────────────────────────────────────────────────────────────┘
 

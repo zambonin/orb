@@ -35,7 +35,7 @@ orb_ctx_t alloc_ctx(int n, int q) {
   ctx = flint_malloc(sizeof(*ctx));
   ctx->n = n;
   ctx->q = q;
-  FMPZ_INIT(ctx->total);
+  FMPZ_INIT(ctx->total, ctx->candidate, ctx->target, ctx->selected);
   count_lyndon(ctx->total, n, q);
   init_sw(ctx);
   return ctx;
@@ -46,6 +46,6 @@ void free_ctx(orb_ctx_t ctx) {
     return;
   }
   clear_sw(ctx);
-  FMPZ_CLEAR(ctx->total);
+  FMPZ_CLEAR(ctx->total, ctx->candidate, ctx->target, ctx->selected);
   flint_free(ctx);
 }

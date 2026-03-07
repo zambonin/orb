@@ -21,4 +21,6 @@ void find_least_rotation(int *rot, const int *v, int n);
 
 void rank_lyndon(fmpz_t rank, const int *word, orb_ctx_t ctx);
 
+void unrank_lyndon(int *word, const fmpz_t rank, orb_ctx_t ctx);
+
 #endif

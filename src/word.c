@@ -80,3 +80,38 @@ void rank_lyndon(fmpz_t rank, const int *word, orb_ctx_t ctx) {
   assert_word(word, ctx->n, ctx->q);
   rank_sw(ctx, rank, word);
 }
+
+typedef struct {
+  orb_ctx_t ctx;
+  int *word;
+  int position;
+} unrank_search_t;
+
+static int passes_rank(int symbol, void *context) {
+  unrank_search_t *search = context;
+  orb_ctx_t ctx = search->ctx;
+  search->word[search->position] = symbol;
+  rank_lyndon(ctx->candidate, search->word, ctx);
+  if (fmpz_cmp(ctx->candidate, ctx->target) < 0) {
+    return 0;
+  }
+  fmpz_set(ctx->selected, ctx->candidate);
+  return 1;
+}
+
+void unrank_lyndon(int *word, const fmpz_t rank, orb_ctx_t ctx) {
+  unrank_search_t search = {.ctx = ctx, .word = word};
+  int period = 1;
+  assert_rank(rank, ctx->total);
+  fmpz_set(ctx->target, rank);
+  fmpz_set(ctx->selected, ctx->total);
+  fill_word(word, ctx->n, ctx->q);
+  for (int m = 1; m <= ctx->n; m++) {
+    int first = m == 1 ? 1 : word[m - period];
+    search.position = m;
+    word[m] = search_first(first, ctx->q, passes_rank, &search);
+    if (word[m] > first) {
+      period = m;
+    }
+  }
+}

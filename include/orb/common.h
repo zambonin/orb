@@ -23,7 +23,7 @@ typedef struct {
 
 typedef struct {
   int n, q;
-  fmpz_t total;
+  fmpz_t total, candidate, target, selected;
   sw_state_t state;
 } *orb_ctx_t;
 
@@ -34,5 +34,7 @@ void assert_linear_length(int n);
 void assert_alphabet(int q, int minimum);
 
 void assert_word(const int *word, int n, int q);
+
+void assert_rank(const fmpz_t rank, const fmpz_t total);
 
 #endif

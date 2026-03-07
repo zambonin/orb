@@ -29,3 +29,9 @@ void assert_word(const int *word, int n, int q) {
     }
   }
 }
+
+void assert_rank(const fmpz_t rank, const fmpz_t total) {
+  if (fmpz_sgn(rank) <= 0 || fmpz_cmpabs(rank, total) > 0) {
+    flint_throw(FLINT_DOMERR, "rank outside 1..total\n");
+  }
+}
