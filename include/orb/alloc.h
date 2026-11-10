@@ -36,7 +36,7 @@ static inline void clear_fmpz_mat_list(fmpz_mat_struct *const *list) {
   }
 }
 
-orb_ctx_t alloc_ctx(int n, int q);
+orb_ctx_t alloc_ctx(int n, int q, word_method_t method);
 
 void free_ctx(orb_ctx_t ctx);
 

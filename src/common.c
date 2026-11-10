@@ -35,3 +35,22 @@ void assert_rank(const fmpz_t rank, const fmpz_t total) {
     flint_throw(FLINT_DOMERR, "rank outside 1..total\n");
   }
 }
+
+void assert_self_minimal(int symbol, int reference) {
+  if (symbol < reference) {
+    flint_throw(FLINT_ERROR, "krr: non-self-minimal automaton input\n");
+  }
+}
+
+int is_ctx_supported(int n, int q, word_method_t method) {
+  return n >= 1 && method >= WORD_METHOD_SW && method < WORD_METHOD_COUNT &&
+         q >= (method == WORD_METHOD_SW ? 1 : 2);
+}
+
+void assert_ctx_parameters(int n, int q, word_method_t method) {
+  assert_alphabet(q, method == WORD_METHOD_SW ? 1 : 2);
+  if (!is_ctx_supported(n, q, method)) {
+    flint_throw(FLINT_DOMERR, "ctx: unsupported word parameters or method\n");
+  }
+  assert_length(n);
+}

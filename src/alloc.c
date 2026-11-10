@@ -2,7 +2,7 @@
 #include "orb/math.h"
 
 static void init_sw(orb_ctx_t ctx) {
-  sw_state_t *state = &ctx->state;
+  sw_state_t *state = &ctx->state.sw;
   int n = ctx->n;
   size_t width = (size_t)n + 2;
 
@@ -20,7 +20,7 @@ static void init_sw(orb_ctx_t ctx) {
 }
 
 static void clear_sw(orb_ctx_t ctx) {
-  sw_state_t *state = &ctx->state;
+  sw_state_t *state = &ctx->state.sw;
   FMPZ_MAT_CLEAR(state->power, state->B);
   flint_free(state->neck);
   flint_free(state->suf);
@@ -28,16 +28,46 @@ static void clear_sw(orb_ctx_t ctx) {
   FMPZ_CLEAR(state->tmp, state->term);
 }
 
-orb_ctx_t alloc_ctx(int n, int q) {
+static void init_krr(orb_ctx_t ctx) {
+  krr_state_t *state = &ctx->state.krr;
+  int n = ctx->n;
+
+  state->normalized = flint_calloc((size_t)n + 2, sizeof(int));
+  state->neck = flint_calloc((size_t)n + 2, sizeof(int));
+  fmpz_mat_init(state->beta, n + 1, n + 1);
+  if (ctx->method == WORD_METHOD_KRR_DP) {
+    FMPZ_MAT_INIT(n + 1, 1, state->from0, state->to0, state->next_from0,
+                  state->next_to0);
+  }
+  FMPZ_INIT(state->tmp, state->term);
+}
+
+static void clear_krr(orb_ctx_t ctx) {
+  krr_state_t *state = &ctx->state.krr;
+  flint_free(state->normalized);
+  flint_free(state->neck);
+  fmpz_mat_clear(state->beta);
+  if (ctx->method == WORD_METHOD_KRR_DP) {
+    FMPZ_MAT_CLEAR(state->from0, state->to0, state->next_from0,
+                   state->next_to0);
+  }
+  FMPZ_CLEAR(state->tmp, state->term);
+}
+
+orb_ctx_t alloc_ctx(int n, int q, word_method_t method) {
   orb_ctx_t ctx;
-  assert_length(n);
-  assert_alphabet(q, 1);
+  assert_ctx_parameters(n, q, method);
   ctx = flint_malloc(sizeof(*ctx));
+  ctx->method = method;
   ctx->n = n;
   ctx->q = q;
   FMPZ_INIT(ctx->total, ctx->candidate, ctx->target, ctx->selected);
   count_lyndon(ctx->total, n, q);
-  init_sw(ctx);
+  if (method == WORD_METHOD_SW) {
+    init_sw(ctx);
+  } else {
+    init_krr(ctx);
+  }
   return ctx;
 }
 
@@ -45,7 +75,11 @@ void free_ctx(orb_ctx_t ctx) {
   if (!ctx) {
     return;
   }
-  clear_sw(ctx);
+  if (ctx->method == WORD_METHOD_SW) {
+    clear_sw(ctx);
+  } else {
+    clear_krr(ctx);
+  }
   FMPZ_CLEAR(ctx->total, ctx->candidate, ctx->target, ctx->selected);
   flint_free(ctx);
 }

@@ -15,6 +15,9 @@
 │      Prefix and suffix counting [1, Section 3.2] and [2].                  │
 │      Unranking uses binary search [1, Section 4].                          │
 │                                                                            │
+│    krr_dp                                                                  │
+│      Sparse dynamic programming over automaton paths [3, Section 5].       │
+│                                                                            │
 └────────────────────────────────────────────────────────────────────────────┘
 
 ┌─ Usage ────────────────────────────────────────────────────────────────────┐
@@ -33,3 +36,4 @@
 
 [1] https://doi.org/10.1016/j.jda.2017.01.003
 [2] https://www.socs.uoguelph.ca/~sawada/prog/ranking_necklaces.c
+[3] https://doi.org/10.1137/15M1043248

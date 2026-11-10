@@ -15,6 +15,19 @@
 
 #define ARRAY_LENGTH(a) (sizeof(a) / sizeof((a)[0]))
 
+typedef enum {
+  WORD_METHOD_SW,
+  WORD_METHOD_KRR_DP,
+  WORD_METHOD_COUNT,
+} word_method_t;
+
+typedef struct {
+  int *normalized, *neck;
+  fmpz_mat_t beta;
+  fmpz_mat_t from0, to0, next_from0, next_to0;
+  fmpz_t tmp, term;
+} krr_state_t;
+
 typedef struct {
   fmpz_mat_t power, B;
   int *neck, *suf, *threshold;
@@ -22,9 +35,13 @@ typedef struct {
 } sw_state_t;
 
 typedef struct {
+  word_method_t method;
   int n, q;
   fmpz_t total, candidate, target, selected;
-  sw_state_t state;
+  union {
+    krr_state_t krr;
+    sw_state_t sw;
+  } state;
 } *orb_ctx_t;
 
 void assert_length(int n);
@@ -36,5 +53,11 @@ void assert_alphabet(int q, int minimum);
 void assert_word(const int *word, int n, int q);
 
 void assert_rank(const fmpz_t rank, const fmpz_t total);
+
+void assert_self_minimal(int symbol, int reference);
+
+int is_ctx_supported(int n, int q, word_method_t method);
+
+void assert_ctx_parameters(int n, int q, word_method_t method);
 
 #endif

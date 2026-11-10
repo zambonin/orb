@@ -1,7 +1,7 @@
 #include "orb/test.h"
 
 static void check_cell(int n, int k) {
-  orb_ctx_t ctx = alloc_ctx(n, k);
+  orb_ctx_t ctx = alloc_ctx(n, k, WORD_METHOD_SW);
   int word[10] = {0};
   fmpz_t expected, actual, total;
   ulong words = n_pow((ulong)k, (ulong)n);

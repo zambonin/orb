@@ -78,7 +78,13 @@ void find_least_rotation(int *rot, const int *v, int n) {
 
 void rank_lyndon(fmpz_t rank, const int *word, orb_ctx_t ctx) {
   assert_word(word, ctx->n, ctx->q);
-  rank_sw(ctx, rank, word);
+  switch (ctx->method) {
+  case WORD_METHOD_SW:
+    rank_sw(ctx, rank, word);
+    break;
+  default:
+    rank_krr(ctx, rank, word);
+  }
 }
 
 typedef struct {

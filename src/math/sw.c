@@ -3,7 +3,7 @@
 
 // Sawada--Williams (2017), Algorithm 2, lines 3--6.
 static void algorithm_2_b(orb_ctx_t ctx, int length) {
-  sw_state_t *state = &ctx->state;
+  sw_state_t *state = &ctx->state.sw;
   const int *neck = state->neck;
   fmpz_set_ui(fmpz_mat_entry(state->B, 0, 0), 1);
   for (int t = 1; t <= length; t++) {
@@ -22,7 +22,7 @@ static void algorithm_2_b(orb_ctx_t ctx, int length) {
 
 // Sawada--Williams (2017), Algorithm 2, lines 8--12.
 static void algorithm_2_suf(orb_ctx_t ctx, int length) {
-  sw_state_t *state = &ctx->state;
+  sw_state_t *state = &ctx->state.sw;
   int W = ctx->n + 2;
   const int *neck = state->neck;
 
@@ -39,7 +39,7 @@ static void algorithm_2_suf(orb_ctx_t ctx, int length) {
 
 // Sawada--Williams (2017), Algorithm 2.
 static void algorithm_2(orb_ctx_t ctx, fmpz_t out, int length) {
-  sw_state_t *state = &ctx->state;
+  sw_state_t *state = &ctx->state.sw;
   int W = ctx->n + 2;
   const int *neck = state->neck;
 
@@ -74,7 +74,7 @@ static void algorithm_2(orb_ctx_t ctx, fmpz_t out, int length) {
 
 // Sawada--Williams (2017), Theorem 1.
 void rank_sw(orb_ctx_t ctx, fmpz_t out, const int *w) {
-  sw_state_t *state = &ctx->state;
+  sw_state_t *state = &ctx->state.sw;
   int n = ctx->n;
 
   if (!is_prenecklace(w, n)) {
