@@ -10,6 +10,10 @@
                      (fmpz_mat_struct *const[]){__VA_ARGS__, NULL})
 #define FMPZ_MAT_CLEAR(...)                                                    \
   clear_fmpz_mat_list((fmpz_mat_struct *const[]){__VA_ARGS__, NULL})
+#define FMPZ_POLY_INIT(...)                                                    \
+  init_fmpz_poly_list((fmpz_poly_struct *const[]){__VA_ARGS__, NULL})
+#define FMPZ_POLY_CLEAR(...)                                                   \
+  clear_fmpz_poly_list((fmpz_poly_struct *const[]){__VA_ARGS__, NULL})
 
 static inline void init_fmpz_list(fmpz *const *list) {
   for (; *list != NULL; list++) {
@@ -33,6 +37,18 @@ static inline void init_fmpz_mat_list(slong rows, slong cols,
 static inline void clear_fmpz_mat_list(fmpz_mat_struct *const *list) {
   for (; *list != NULL; list++) {
     fmpz_mat_clear(*list);
+  }
+}
+
+static inline void init_fmpz_poly_list(fmpz_poly_struct *const *list) {
+  for (; *list != NULL; list++) {
+    fmpz_poly_init(*list);
+  }
+}
+
+static inline void clear_fmpz_poly_list(fmpz_poly_struct *const *list) {
+  for (; *list != NULL; list++) {
+    fmpz_poly_clear(*list);
   }
 }
 

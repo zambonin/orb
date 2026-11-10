@@ -11,12 +11,14 @@
 #include <flint/flint.h>
 #include <flint/fmpz.h>
 #include <flint/fmpz_mat.h>
+#include <flint/fmpz_poly.h>
 #include <flint/ulong_extras.h>
 
 #define ARRAY_LENGTH(a) (sizeof(a) / sizeof((a)[0]))
 
 typedef enum {
   WORD_METHOD_SW,
+  WORD_METHOD_KRR_SERIES,
   WORD_METHOD_KRR_DP,
   WORD_METHOD_COUNT,
 } word_method_t;
@@ -24,6 +26,7 @@ typedef enum {
 typedef struct {
   int *normalized, *neck;
   fmpz_mat_t beta;
+  fmpz_poly_t denominator, paths, accepting, product;
   fmpz_mat_t from0, to0, next_from0, next_to0;
   fmpz_t tmp, term;
 } krr_state_t;

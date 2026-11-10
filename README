@@ -18,6 +18,9 @@
 │    krr_dp                                                                  │
 │      Sparse dynamic programming over automaton paths [3, Section 5].       │
 │                                                                            │
+│    krr_series                                                              │
+│      Power-series inversion for automaton path counts [3, Section 6].      │
+│                                                                            │
 └────────────────────────────────────────────────────────────────────────────┘
 
 ┌─ Usage ────────────────────────────────────────────────────────────────────┐

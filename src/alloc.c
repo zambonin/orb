@@ -35,6 +35,8 @@ static void init_krr(orb_ctx_t ctx) {
   state->normalized = flint_calloc((size_t)n + 2, sizeof(int));
   state->neck = flint_calloc((size_t)n + 2, sizeof(int));
   fmpz_mat_init(state->beta, n + 1, n + 1);
+  FMPZ_POLY_INIT(state->denominator, state->paths, state->accepting,
+                 state->product);
   if (ctx->method == WORD_METHOD_KRR_DP) {
     FMPZ_MAT_INIT(n + 1, 1, state->from0, state->to0, state->next_from0,
                   state->next_to0);
@@ -51,6 +53,8 @@ static void clear_krr(orb_ctx_t ctx) {
     FMPZ_MAT_CLEAR(state->from0, state->to0, state->next_from0,
                    state->next_to0);
   }
+  FMPZ_POLY_CLEAR(state->denominator, state->paths, state->accepting,
+                  state->product);
   FMPZ_CLEAR(state->tmp, state->term);
 }
 
