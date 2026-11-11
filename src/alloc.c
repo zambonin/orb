@@ -56,6 +56,26 @@ void init_lyndon_terms(divisor_terms_t *terms, int n) {
   flint_free(mu);
 }
 
+static void init_gf(orb_ctx_t ctx, divisor_terms_t terms, const fmpz_t total) {
+  gf_state_t *state = &ctx->state.gf;
+  state->threshold = NULL;
+  state->divisors = terms;
+  FMPZ_INIT(state->base, state->term);
+  fmpz_set(ctx->total, total);
+  fmpz_mul_ui(state->base, total, (ulong)ctx->n);
+  FMPZ_POLY_INIT(state->numerator, state->denominator, state->negative,
+                 state->product, state->square);
+}
+
+static void clear_gf(orb_ctx_t ctx) {
+  gf_state_t *state = &ctx->state.gf;
+  clear_divisor_terms(&state->divisors);
+  flint_free(state->threshold);
+  FMPZ_CLEAR(state->base, state->term);
+  FMPZ_POLY_CLEAR(state->numerator, state->denominator, state->negative,
+                  state->product, state->square);
+}
+
 static void init_sw(orb_ctx_t ctx) {
   sw_state_t *state = &ctx->state.sw;
   int n = ctx->n;
@@ -121,11 +141,18 @@ orb_ctx_t alloc_ctx(int n, int q, word_method_t method) {
   ctx->n = n;
   ctx->q = q;
   FMPZ_INIT(ctx->total, ctx->candidate, ctx->target, ctx->selected);
-  count_lyndon(ctx->total, n, q);
-  if (method == WORD_METHOD_SW) {
-    init_sw(ctx);
+  divisor_terms_t terms;
+  init_lyndon_terms(&terms, n);
+  count_weighted(ctx->total, &terms, n, q);
+  if (method == WORD_METHOD_GF) {
+    init_gf(ctx, terms, ctx->total);
   } else {
-    init_krr(ctx);
+    clear_divisor_terms(&terms);
+    if (method == WORD_METHOD_SW) {
+      init_sw(ctx);
+    } else {
+      init_krr(ctx);
+    }
   }
   return ctx;
 }
@@ -134,7 +161,9 @@ void free_ctx(orb_ctx_t ctx) {
   if (!ctx) {
     return;
   }
-  if (ctx->method == WORD_METHOD_SW) {
+  if (ctx->method == WORD_METHOD_GF) {
+    clear_gf(ctx);
+  } else if (ctx->method == WORD_METHOD_SW) {
     clear_sw(ctx);
   } else {
     clear_krr(ctx);

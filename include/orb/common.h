@@ -17,6 +17,7 @@
 #define ARRAY_LENGTH(a) (sizeof(a) / sizeof((a)[0]))
 
 typedef enum {
+  WORD_METHOD_GF,
   WORD_METHOD_SW,
   WORD_METHOD_KRR_SERIES,
   WORD_METHOD_KRR_DP,

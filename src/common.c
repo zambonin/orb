@@ -42,8 +42,21 @@ void assert_self_minimal(int symbol, int reference) {
   }
 }
 
+void assert_unit_denominator(const fmpz_poly_t denominator) {
+  if (fmpz_poly_length(denominator) == 0 ||
+      !fmpz_is_one(fmpz_poly_get_coeff_ptr(denominator, 0))) {
+    flint_throw(FLINT_ERROR, "gf: denominator constant is not one\n");
+  }
+}
+
+void assert_normalization(int last) {
+  if (last <= 0) {
+    flint_throw(FLINT_ERROR, "gf: invalid prenecklace normalization\n");
+  }
+}
+
 int is_ctx_supported(int n, int q, word_method_t method) {
-  return n >= 1 && method >= WORD_METHOD_SW && method < WORD_METHOD_COUNT &&
+  return n >= 1 && method >= WORD_METHOD_GF && method < WORD_METHOD_COUNT &&
          q >= (method == WORD_METHOD_SW ? 1 : 2);
 }
 
@@ -52,5 +65,9 @@ void assert_ctx_parameters(int n, int q, word_method_t method) {
   if (!is_ctx_supported(n, q, method)) {
     flint_throw(FLINT_DOMERR, "ctx: unsupported word parameters or method\n");
   }
-  assert_length(n);
+  if (method == WORD_METHOD_GF) {
+    assert_linear_length(n);
+  } else {
+    assert_length(n);
+  }
 }

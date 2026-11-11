@@ -82,6 +82,9 @@ void rank_lyndon(fmpz_t rank, const int *word, orb_ctx_t ctx) {
   case WORD_METHOD_SW:
     rank_sw(ctx, rank, word);
     break;
+  case WORD_METHOD_GF:
+    rank_gf(ctx, rank, word);
+    break;
   default:
     rank_krr(ctx, rank, word);
   }

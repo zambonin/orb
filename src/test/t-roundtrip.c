@@ -21,7 +21,7 @@ static void check_cell(int n, int k, flint_rand_t state) {
       fmpz_randm(rank, state, total);
       fmpz_add_ui(rank, rank, 1);
     }
-    unrank_lyndon(reference, rank, ctx[WORD_METHOD_SW]);
+    unrank_lyndon(reference, rank, ctx[WORD_METHOD_GF]);
     CHECK(get_test_period(reference, n) == n);
     for (word_method_t method = 0; method < WORD_METHOD_COUNT; method++) {
       unrank_lyndon(word, rank, ctx[method]);
@@ -33,7 +33,7 @@ static void check_cell(int n, int k, flint_rand_t state) {
       word[i] = 1 + (int)n_randint(state, (ulong)k);
     }
     memcpy(reference + 1, word + 1, (size_t)n * sizeof(int));
-    rank_lyndon(expected, word, ctx[WORD_METHOD_SW]);
+    rank_lyndon(expected, word, ctx[WORD_METHOD_GF]);
     for (word_method_t method = 0; method < WORD_METHOD_COUNT; method++) {
       rank_lyndon(actual, word, ctx[method]);
       CHECK(fmpz_equal(actual, expected));

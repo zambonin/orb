@@ -21,6 +21,9 @@
 │    krr_series                                                              │
 │      Power-series inversion for automaton path counts [3, Section 6].      │
 │                                                                            │
+│    gf                                                                      │
+│      Targeted coefficient extraction from rational generating functions.   │
+│                                                                            │
 └────────────────────────────────────────────────────────────────────────────┘
 
 ┌─ Usage ────────────────────────────────────────────────────────────────────┐
