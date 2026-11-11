@@ -5,6 +5,8 @@
 
 typedef int (*search_predicate_t)(int value, void *context);
 
+void count_weighted(fmpz_t out, const divisor_terms_t *terms, int n, int q);
+
 void count_lyndon(fmpz_t out, int n, int q);
 
 int search_first(int lo, int hi, search_predicate_t predicate, void *context);

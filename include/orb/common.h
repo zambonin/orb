@@ -24,6 +24,19 @@ typedef enum {
 } word_method_t;
 
 typedef struct {
+  int count;
+  int *value;
+  fmpz_mat_t weight;
+} divisor_terms_t;
+
+typedef struct {
+  divisor_terms_t divisors;
+  int *threshold;
+  fmpz_t base, term;
+  fmpz_poly_t numerator, denominator, negative, product, square;
+} gf_state_t;
+
+typedef struct {
   int *normalized, *neck;
   fmpz_mat_t beta;
   fmpz_poly_t denominator, paths, accepting, product;
@@ -42,6 +55,7 @@ typedef struct {
   int n, q;
   fmpz_t total, candidate, target, selected;
   union {
+    gf_state_t gf;
     krr_state_t krr;
     sw_state_t sw;
   } state;
@@ -58,6 +72,10 @@ void assert_word(const int *word, int n, int q);
 void assert_rank(const fmpz_t rank, const fmpz_t total);
 
 void assert_self_minimal(int symbol, int reference);
+
+void assert_unit_denominator(const fmpz_poly_t denominator);
+
+void assert_normalization(int last);
 
 int is_ctx_supported(int n, int q, word_method_t method);
 

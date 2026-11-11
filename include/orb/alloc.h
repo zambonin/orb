@@ -52,6 +52,12 @@ static inline void clear_fmpz_poly_list(fmpz_poly_struct *const *list) {
   }
 }
 
+void init_divisor_terms(divisor_terms_t *terms, int n);
+
+void clear_divisor_terms(divisor_terms_t *terms);
+
+void init_lyndon_terms(divisor_terms_t *terms, int n);
+
 orb_ctx_t alloc_ctx(int n, int q, word_method_t method);
 
 void free_ctx(orb_ctx_t ctx);

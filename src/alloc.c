@@ -1,6 +1,61 @@
 #include "orb/alloc.h"
 #include "orb/math.h"
 
+void init_divisor_terms(divisor_terms_t *terms, int n) {
+  terms->count = 0;
+  for (int d = 1; d <= n; d++) {
+    terms->count += n % d == 0;
+  }
+  terms->value = flint_malloc((size_t)terms->count * sizeof(int));
+  fmpz_mat_init(terms->weight, terms->count, 1);
+  for (int d = 1, t = 0; d <= n; d++) {
+    if (n % d == 0) {
+      terms->value[t++] = d;
+    }
+  }
+}
+
+void clear_divisor_terms(divisor_terms_t *terms) {
+  flint_free(terms->value);
+  fmpz_mat_clear(terms->weight);
+}
+
+void init_lyndon_terms(divisor_terms_t *terms, int n) {
+  int *mu;
+  unsigned char *composite;
+
+  init_divisor_terms(terms, n);
+
+  mu = flint_malloc(((size_t)n + 1) * sizeof(*mu));
+  composite = flint_calloc((size_t)n + 1, sizeof(*composite));
+  mu[0] = 0;
+  for (int i = 1; i <= n; i++) {
+    mu[i] = 1;
+  }
+  for (int p = 2; p <= n; p++) {
+    if (composite[p]) {
+      continue;
+    }
+    for (size_t j = (size_t)p; j <= (size_t)n; j += (size_t)p) {
+      mu[j] = -mu[j];
+      if (j > (size_t)p) {
+        composite[j] = 1;
+      }
+    }
+    if (p <= n / p) {
+      size_t square = (size_t)p * (size_t)p;
+      for (size_t j = square; j <= (size_t)n; j += square) {
+        mu[j] = 0;
+      }
+    }
+  }
+  for (int t = 0; t < terms->count; t++) {
+    fmpz_set_si(fmpz_mat_entry(terms->weight, t, 0), mu[n / terms->value[t]]);
+  }
+  flint_free(composite);
+  flint_free(mu);
+}
+
 static void init_sw(orb_ctx_t ctx) {
   sw_state_t *state = &ctx->state.sw;
   int n = ctx->n;

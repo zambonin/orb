@@ -1,25 +1,28 @@
 #include "orb/math.h"
 #include "orb/alloc.h"
 
-void count_lyndon(fmpz_t out, int n, int q) {
-  fmpz_t term;
-  assert_linear_length(n);
-  assert_alphabet(q, 1);
-  fmpz_init(term);
+void count_weighted(fmpz_t out, const divisor_terms_t *terms, int n, int q) {
+  fmpz_t power;
+  fmpz_init(power);
   fmpz_zero(out);
-  for (int d = 1; d <= n; d++) {
-    int mu = n % d == 0 ? n_moebius_mu((ulong)(n / d)) : 0;
-    if (mu) {
-      fmpz_ui_pow_ui(term, (ulong)q, (ulong)d);
-      if (mu > 0) {
-        fmpz_add(out, out, term);
-      } else {
-        fmpz_sub(out, out, term);
-      }
+  for (int t = 0; t < terms->count; t++) {
+    if (!fmpz_is_zero(fmpz_mat_entry(terms->weight, t, 0))) {
+      fmpz_ui_pow_ui(power, (ulong)q, (ulong)terms->value[t]);
+      fmpz_addmul(out, fmpz_mat_entry(terms->weight, t, 0), power);
     }
   }
   fmpz_divexact_ui(out, out, (ulong)n);
-  fmpz_clear(term);
+  fmpz_clear(power);
+}
+
+void count_lyndon(fmpz_t out, int n, int q) {
+  divisor_terms_t terms;
+
+  assert_linear_length(n);
+  assert_alphabet(q, 1);
+  init_lyndon_terms(&terms, n);
+  count_weighted(out, &terms, n, q);
+  clear_divisor_terms(&terms);
 }
 
 int search_first(int lo, int hi, search_predicate_t predicate, void *context) {
