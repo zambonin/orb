@@ -15,4 +15,8 @@ void rank_sw(orb_ctx_t ctx, fmpz_t out, const int *w);
 
 void rank_krr(orb_ctx_t ctx, fmpz_t out, const int *word);
 
+void compute_gf_divisor_sum(orb_ctx_t ctx, fmpz_t sum, const int *word);
+
+void rank_gf(orb_ctx_t ctx, fmpz_t rank, const int *word);
+
 #endif
