@@ -94,26 +94,35 @@ typedef struct {
   orb_ctx_t ctx;
   int *word;
   int position;
+  const fmpz *rank;
 } unrank_search_t;
 
 static int passes_rank(int symbol, void *context) {
   unrank_search_t *search = context;
   orb_ctx_t ctx = search->ctx;
+
   search->word[search->position] = symbol;
-  rank_lyndon(ctx->candidate, search->word, ctx);
-  if (fmpz_cmp(ctx->candidate, ctx->target) < 0) {
+  if (ctx->method == WORD_METHOD_GF) {
+    compute_gf_divisor_sum(ctx, ctx->candidate, search->word);
+  } else {
+    rank_lyndon(ctx->candidate, search->word, ctx);
+  }
+  if (fmpz_cmp(ctx->candidate, search->rank) < 0) {
     return 0;
   }
   fmpz_set(ctx->selected, ctx->candidate);
   return 1;
 }
 
-void unrank_lyndon(int *word, const fmpz_t rank, orb_ctx_t ctx) {
-  unrank_search_t search = {.ctx = ctx, .word = word};
+// Sawada--Williams (2017), Section 4; KRR (2016), Theorem 18.
+static void unrank_search(int *word, const fmpz_t rank, orb_ctx_t ctx) {
+  unrank_search_t search = {.ctx = ctx, .word = word, .rank = ctx->target};
+  ulong scale = ctx->method == WORD_METHOD_GF ? (ulong)ctx->n : 1;
   int period = 1;
-  assert_rank(rank, ctx->total);
-  fmpz_set(ctx->target, rank);
-  fmpz_set(ctx->selected, ctx->total);
+
+  fmpz_mul_ui(ctx->target, rank, scale);
+
+  fmpz_mul_ui(ctx->selected, ctx->total, scale);
   fill_word(word, ctx->n, ctx->q);
   for (int m = 1; m <= ctx->n; m++) {
     int first = m == 1 ? 1 : word[m - period];
@@ -123,4 +132,12 @@ void unrank_lyndon(int *word, const fmpz_t rank, orb_ctx_t ctx) {
       period = m;
     }
   }
+  if (scale != 1) {
+    fmpz_divexact_ui(ctx->selected, ctx->selected, scale);
+  }
+}
+
+void unrank_lyndon(int *word, const fmpz_t rank, orb_ctx_t ctx) {
+  assert_rank(rank, ctx->total);
+  unrank_search(word, rank, ctx);
 }
