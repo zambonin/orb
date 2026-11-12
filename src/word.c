@@ -141,3 +141,52 @@ void unrank_lyndon(int *word, const fmpz_t rank, orb_ctx_t ctx) {
   assert_rank(rank, ctx->total);
   unrank_search(word, rank, ctx);
 }
+
+void get_total_mass(fmpz_t out, const necklace_mass_t *model) {
+  fmpz_set(out, model->total);
+}
+
+void rank_necklace_mass(necklace_mass_t *model, const int *word,
+                        const fmpz_t residual, fmpz_t rank) {
+  int period;
+  const fmpz *mass;
+  fmpz_t cumulative;
+
+  assert_word(word, model->n, model->q);
+  period = get_necklace_period(word, model->n);
+  assert_necklace_period(period);
+  mass = fmpz_mat_entry(model->mass, period, 0);
+  assert_mass_residual(residual, mass);
+  fmpz_init(cumulative);
+  if (model->ctx) {
+    rank_gf(model->ctx, cumulative, word);
+  } else {
+    fmpz_mul_ui(cumulative, fmpz_mat_entry(model->mass, 1, 0), (ulong)word[1]);
+  }
+  fmpz_sub(cumulative, cumulative, mass);
+  fmpz_add(rank, cumulative, residual);
+  fmpz_clear(cumulative);
+}
+
+void unrank_necklace_mass(necklace_mass_t *model, const fmpz_t rank, int *word,
+                          fmpz_t residual) {
+  assert_rank(rank, model->total);
+  if (model->q == 1) {
+    fill_word(word, model->n, 1);
+    fmpz_set(residual, rank);
+  } else if (model->n == 1) {
+    fmpz_t quotient;
+    fmpz_init(quotient);
+    fmpz_sub_ui(residual, rank, 1);
+    fmpz_fdiv_qr(quotient, residual, residual,
+                 fmpz_mat_entry(model->mass, 1, 0));
+    word[1] = (int)fmpz_get_ui(quotient) + 1;
+    fmpz_add_ui(residual, residual, 1);
+    fmpz_clear(quotient);
+  } else {
+    unrank_search(word, rank, model->ctx);
+    fmpz_sub(residual, rank, model->ctx->selected);
+    fmpz_add(residual, residual,
+             fmpz_mat_entry(model->mass, get_fkm_period(word, model->n), 0));
+  }
+}
