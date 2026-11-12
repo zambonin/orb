@@ -36,9 +36,63 @@ void assert_rank(const fmpz_t rank, const fmpz_t total) {
   }
 }
 
-void assert_self_minimal(int symbol, int reference) {
-  if (symbol < reference) {
-    flint_throw(FLINT_ERROR, "krr: non-self-minimal automaton input\n");
+void assert_ctx_parameters(int n, int q, word_method_t method) {
+  assert_alphabet(q, method == WORD_METHOD_SW ? 1 : 2);
+  if (!is_ctx_supported(n, q, method)) {
+    flint_throw(FLINT_DOMERR, "ctx: unsupported word parameters or method\n");
+  }
+  if (method == WORD_METHOD_GF) {
+    assert_linear_length(n);
+  } else {
+    assert_length(n);
+  }
+}
+
+void assert_mass_arguments(int n, int q, const int *keys, const fmpz *values,
+                           size_t count) {
+  assert_length(n);
+  assert_alphabet(q, 1);
+  if (count > (size_t)n || (count && (!keys || !values))) {
+    flint_throw(FLINT_DOMERR, "necklace mass: invalid arguments\n");
+  }
+}
+
+void assert_mass_divisor(int d, int n, const unsigned char *seen) {
+  if (d < 1 || d > n || n % d || seen[d]) {
+    flint_throw(FLINT_DOMERR,
+                "necklace mass: keys must be distinct divisors of n\n");
+  }
+}
+
+void assert_mass_nonnegative(const fmpz_t mass) {
+  if (fmpz_sgn(mass) < 0) {
+    flint_throw(FLINT_DOMERR, "necklace mass: masses must be nonnegative\n");
+  }
+}
+
+void assert_mass_scale(const fmpz_t scale) {
+  if (!scale || fmpz_sgn(scale) <= 0) {
+    flint_throw(FLINT_DOMERR, "necklace mass: scale must be positive\n");
+  }
+}
+
+void assert_mass_weight(const fmpz_t value, const fmpz_t scale) {
+  if (fmpz_sgn(value) < 0 || !fmpz_divisible(value, scale)) {
+    flint_throw(
+        FLINT_DOMERR,
+        "necklace mass: weights must induce nonnegative integer masses\n");
+  }
+}
+
+void assert_necklace_period(int period) {
+  if (!period) {
+    flint_throw(FLINT_DOMERR, "necklace mass: rank requires a necklace\n");
+  }
+}
+
+void assert_mass_residual(const fmpz_t residual, const fmpz_t mass) {
+  if (fmpz_sgn(residual) <= 0 || fmpz_cmp(residual, mass) > 0) {
+    flint_throw(FLINT_DOMERR, "necklace mass: residual outside 1..J(period)\n");
   }
 }
 
@@ -55,19 +109,13 @@ void assert_normalization(int last) {
   }
 }
 
+void assert_self_minimal(int symbol, int reference) {
+  if (symbol < reference) {
+    flint_throw(FLINT_ERROR, "krr: non-self-minimal automaton input\n");
+  }
+}
+
 int is_ctx_supported(int n, int q, word_method_t method) {
   return n >= 1 && method >= WORD_METHOD_GF && method < WORD_METHOD_COUNT &&
          q >= (method == WORD_METHOD_SW ? 1 : 2);
-}
-
-void assert_ctx_parameters(int n, int q, word_method_t method) {
-  assert_alphabet(q, method == WORD_METHOD_SW ? 1 : 2);
-  if (!is_ctx_supported(n, q, method)) {
-    flint_throw(FLINT_DOMERR, "ctx: unsupported word parameters or method\n");
-  }
-  if (method == WORD_METHOD_GF) {
-    assert_linear_length(n);
-  } else {
-    assert_length(n);
-  }
 }
