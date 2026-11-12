@@ -76,33 +76,6 @@ static void clear_gf(orb_ctx_t ctx) {
                   state->product, state->square);
 }
 
-static void init_sw(orb_ctx_t ctx) {
-  sw_state_t *state = &ctx->state.sw;
-  int n = ctx->n;
-  size_t width = (size_t)n + 2;
-
-  fmpz_mat_init(state->power, n + 2, 1);
-  fmpz_one(fmpz_mat_entry(state->power, 0, 0));
-  for (int i = 1; i <= n + 1; i++) {
-    fmpz_mul_ui(fmpz_mat_entry(state->power, i, 0),
-                fmpz_mat_entry(state->power, i - 1, 0), (ulong)ctx->q);
-  }
-  fmpz_mat_init(state->B, n + 2, n + 2);
-  state->neck = flint_malloc(width * sizeof(int));
-  state->suf = flint_malloc(width * width * sizeof(int));
-  state->threshold = NULL;
-  FMPZ_INIT(state->tmp, state->term);
-}
-
-static void clear_sw(orb_ctx_t ctx) {
-  sw_state_t *state = &ctx->state.sw;
-  FMPZ_MAT_CLEAR(state->power, state->B);
-  flint_free(state->neck);
-  flint_free(state->suf);
-  flint_free(state->threshold);
-  FMPZ_CLEAR(state->tmp, state->term);
-}
-
 static void init_krr(orb_ctx_t ctx) {
   krr_state_t *state = &ctx->state.krr;
   int n = ctx->n;
@@ -133,26 +106,63 @@ static void clear_krr(orb_ctx_t ctx) {
   FMPZ_CLEAR(state->tmp, state->term);
 }
 
-orb_ctx_t alloc_ctx(int n, int q, word_method_t method) {
+static void init_sw(orb_ctx_t ctx) {
+  sw_state_t *state = &ctx->state.sw;
+  int n = ctx->n;
+  size_t width = (size_t)n + 2;
+
+  fmpz_mat_init(state->power, n + 2, 1);
+  fmpz_one(fmpz_mat_entry(state->power, 0, 0));
+  for (int i = 1; i <= n + 1; i++) {
+    fmpz_mul_ui(fmpz_mat_entry(state->power, i, 0),
+                fmpz_mat_entry(state->power, i - 1, 0), (ulong)ctx->q);
+  }
+  fmpz_mat_init(state->B, n + 2, n + 2);
+  state->neck = flint_malloc(width * sizeof(int));
+  state->suf = flint_malloc(width * width * sizeof(int));
+  state->threshold = NULL;
+  FMPZ_INIT(state->tmp, state->term);
+}
+
+static void clear_sw(orb_ctx_t ctx) {
+  sw_state_t *state = &ctx->state.sw;
+  FMPZ_MAT_CLEAR(state->power, state->B);
+  flint_free(state->neck);
+  flint_free(state->suf);
+  flint_free(state->threshold);
+  FMPZ_CLEAR(state->tmp, state->term);
+}
+
+static orb_ctx_t alloc_ctx_base(int n, int q, word_method_t method) {
   orb_ctx_t ctx;
+
   assert_ctx_parameters(n, q, method);
   ctx = flint_malloc(sizeof(*ctx));
   ctx->method = method;
   ctx->n = n;
   ctx->q = q;
   FMPZ_INIT(ctx->total, ctx->candidate, ctx->target, ctx->selected);
+  return ctx;
+}
+
+orb_ctx_t alloc_ctx(int n, int q, word_method_t method) {
+  orb_ctx_t ctx = alloc_ctx_base(n, q, method);
   divisor_terms_t terms;
+
   init_lyndon_terms(&terms, n);
   count_weighted(ctx->total, &terms, n, q);
-  if (method == WORD_METHOD_GF) {
-    init_gf(ctx, terms, ctx->total);
-  } else {
+
+  switch (method) {
+  case WORD_METHOD_SW:
     clear_divisor_terms(&terms);
-    if (method == WORD_METHOD_SW) {
-      init_sw(ctx);
-    } else {
-      init_krr(ctx);
-    }
+    init_sw(ctx);
+    break;
+  case WORD_METHOD_GF:
+    init_gf(ctx, terms, ctx->total);
+    break;
+  default:
+    clear_divisor_terms(&terms);
+    init_krr(ctx);
   }
   return ctx;
 }
@@ -161,13 +171,97 @@ void free_ctx(orb_ctx_t ctx) {
   if (!ctx) {
     return;
   }
-  if (ctx->method == WORD_METHOD_GF) {
-    clear_gf(ctx);
-  } else if (ctx->method == WORD_METHOD_SW) {
+  switch (ctx->method) {
+  case WORD_METHOD_SW:
     clear_sw(ctx);
-  } else {
+    break;
+  case WORD_METHOD_GF:
+    clear_gf(ctx);
+    break;
+  default:
     clear_krr(ctx);
   }
   FMPZ_CLEAR(ctx->total, ctx->candidate, ctx->target, ctx->selected);
   flint_free(ctx);
+}
+
+static void init_dense(fmpz_mat_t dense, int n, const int *keys,
+                       const fmpz *values, size_t count) {
+  unsigned char *seen;
+
+  fmpz_mat_init(dense, n + 1, 1);
+  seen = flint_calloc((size_t)n + 1, 1);
+  for (size_t i = 0; i < count; i++) {
+    int d = keys[i];
+    assert_mass_divisor(d, n, seen);
+    seen[d] = 1;
+    fmpz_set(fmpz_mat_entry(dense, d, 0), values + i);
+  }
+  flint_free(seen);
+}
+
+static necklace_mass_t *alloc_mass(int n, int q, fmpz_mat_t mass) {
+  necklace_mass_t *model = flint_calloc(1, sizeof(*model));
+  divisor_terms_t terms;
+
+  model->n = n;
+  model->q = q;
+  fmpz_mat_init(model->mass, 0, 0);
+  fmpz_mat_swap(model->mass, mass);
+  fmpz_init(model->total);
+  init_divisor_terms(&terms, n);
+  compute_necklace_weights(&terms, model->mass, n);
+  count_weighted(model->total, &terms, n, q);
+  if (n > 1 && q > 1 && !fmpz_is_zero(model->total)) {
+    model->ctx = alloc_ctx_base(n, q, WORD_METHOD_GF);
+    init_gf(model->ctx, terms, model->total);
+  } else {
+    clear_divisor_terms(&terms);
+  }
+  return model;
+}
+
+necklace_mass_t *alloc_necklace_mass(int n, int q, const int *periods,
+                                     const fmpz *masses, size_t count) {
+  fmpz_mat_t mass;
+  necklace_mass_t *model;
+
+  assert_mass_arguments(n, q, periods, masses, count);
+  init_dense(mass, n, periods, masses, count);
+  for (int d = 1; d <= n; d++) {
+    assert_mass_nonnegative(fmpz_mat_entry(mass, d, 0));
+  }
+  model = alloc_mass(n, q, mass);
+  fmpz_mat_clear(mass);
+  return model;
+}
+
+necklace_mass_t *alloc_necklace_weights(int n, int q, const int *divisors,
+                                        const fmpz *weights, size_t count,
+                                        const fmpz_t scale) {
+  fmpz_mat_t dense, mass;
+  divisor_terms_t all;
+  necklace_mass_t *model;
+
+  assert_mass_arguments(n, q, divisors, weights, count);
+  assert_mass_scale(scale);
+  init_dense(dense, n, divisors, weights, count);
+  fmpz_mat_init(mass, n + 1, 1);
+  init_divisor_terms(&all, n);
+  compute_necklace_masses(mass, dense, &all, scale);
+  clear_divisor_terms(&all);
+  fmpz_mat_clear(dense);
+  model = alloc_mass(n, q, mass);
+  fmpz_mat_clear(mass);
+  return model;
+}
+
+void free_necklace_mass(necklace_mass_t *model) {
+  if (!model) {
+    return;
+  }
+  free_ctx(model->ctx);
+  fmpz_mat_clear(model->mass);
+  fmpz_clear(model->total);
+  flint_free(model);
 }
