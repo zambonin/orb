@@ -35,9 +35,17 @@ HELP
 done
 
 make --silent --no-print-directory src/bench/compare
+results=$(mktemp)
+trap 'rm -f "$results"' EXIT
+
 parallel --jobs "$jobs" --keep-order --halt soon,fail=1 \
   ./src/bench/compare -n {1} -k {2} -i "$samples" \
   -s "$seed" --"$operation" \
   ::: $(seq 2 "$n_max") ::: $(seq 2 "$k_max") |
-  awk 'NR == 1 || $0 !~ /^method,/'
+  awk 'NR == 1 || $0 !~ /^method,/' |
+  tee "$results"
 
+for plot in time memory; do
+  gnuplot -e "data='$results';output='$plot.tex'" \
+    "src/bench/plot/$plot.gnuplot" src/bench/plot/layout.gnuplot >&2
+done
