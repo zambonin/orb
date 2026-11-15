@@ -63,8 +63,8 @@ static void init_gf(orb_ctx_t ctx, divisor_terms_t terms, const fmpz_t total) {
   FMPZ_INIT(state->base, state->term);
   fmpz_set(ctx->total, total);
   fmpz_mul_ui(state->base, total, (ulong)ctx->n);
-  FMPZ_POLY_INIT(state->numerator, state->denominator, state->negative,
-                 state->product, state->square);
+  FMPZ_POLY_INIT(state->source, state->numerator, state->denominator, state->pe,
+                 state->po, state->qe, state->qo, state->product);
 }
 
 static void clear_gf(orb_ctx_t ctx) {
@@ -72,8 +72,8 @@ static void clear_gf(orb_ctx_t ctx) {
   clear_divisor_terms(&state->divisors);
   flint_free(state->threshold);
   FMPZ_CLEAR(state->base, state->term);
-  FMPZ_POLY_CLEAR(state->numerator, state->denominator, state->negative,
-                  state->product, state->square);
+  FMPZ_POLY_CLEAR(state->source, state->numerator, state->denominator,
+                  state->pe, state->po, state->qe, state->qo, state->product);
 }
 
 static void init_krr(orb_ctx_t ctx) {

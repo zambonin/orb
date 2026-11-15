@@ -1,48 +1,74 @@
 #include "orb/math.h"
 #include "orb/word.h"
 
-// Bostan--Mori (2021), Algorithm 1, adapted.
-static void one_coeff(orb_ctx_t ctx, fmpz_t out, int d) {
-  gf_state_t *state = &ctx->state.gf;
-
-  for (int t = d; t > 0; t /= 2) {
-    fmpz_poly_truncate(state->numerator, t + 1);
-    fmpz_poly_truncate(state->denominator, t + 1);
-    fmpz_poly_set(state->negative, state->denominator);
-    for (slong i = 1; i < fmpz_poly_length(state->negative); i += 2) {
-      fmpz *coefficient = fmpz_poly_get_coeff_ptr(state->negative, i);
-      fmpz_neg(coefficient, coefficient);
-    }
-
-    fmpz_poly_mullow(state->product, state->numerator, state->negative, t + 1);
-    fmpz_poly_mullow(state->square, state->denominator, state->negative, t + 1);
-    fmpz_poly_zero(state->numerator);
-    fmpz_poly_zero(state->denominator);
-    for (int i = 0; i <= t / 2; i++) {
-      fmpz_poly_get_coeff_fmpz(state->term, state->product, (2L * i) + (t % 2));
-      fmpz_poly_set_coeff_fmpz(state->numerator, i, state->term);
-      fmpz_poly_get_coeff_fmpz(state->term, state->square, 2L * i);
-      fmpz_poly_set_coeff_fmpz(state->denominator, i, state->term);
-    }
-    assert_unit_denominator(state->denominator);
+static void split(fmpz_poly_t even, fmpz_poly_t odd, const fmpz_poly_t poly,
+                  slong limit) {
+  slong length = FLINT_MIN(poly->length, limit);
+  slong ne = (length + 1) / 2;
+  slong no = length / 2;
+  fmpz_poly_fit_length(even, ne);
+  fmpz_poly_fit_length(odd, no);
+  for (slong i = 0; i < ne; i++) {
+    fmpz_set(even->coeffs + i, poly->coeffs + 2 * i);
   }
-  fmpz_poly_get_coeff_fmpz(out, state->numerator, 0);
+  for (slong i = 0; i < no; i++) {
+    fmpz_set(odd->coeffs + i, poly->coeffs + 2 * i + 1);
+  }
+  _fmpz_poly_set_length(even, ne);
+  _fmpz_poly_set_length(odd, no);
+  _fmpz_poly_normalise(even);
+  _fmpz_poly_normalise(odd);
 }
 
-static void count_comparison_complement(orb_ctx_t ctx, fmpz_t out,
-                                        const int *word, int d) {
-  gf_state_t *state = &ctx->state.gf;
-
-  fmpz_poly_zero(state->numerator);
-  fmpz_poly_one(state->denominator);
-  for (int i = 1; i <= d; i++) {
-    ulong a = (ulong)(ctx->q - word[i]);
-    fmpz_set_ui(state->term, a);
-    fmpz_mul_ui(state->term, state->term, (ulong)i);
-    fmpz_poly_set_coeff_fmpz(state->numerator, i, state->term);
-    fmpz_poly_set_coeff_si(state->denominator, i, -(slong)a);
+// Bostan--Mori (2021), Algorithm 1, adapted.
+static void complement(gf_state_t *state, fmpz_t out, int d) {
+  fmpz_poly_set_trunc(state->denominator, state->source, (slong)d + 1);
+  if (state->denominator->length <= 2) {
+    // Q = 1 - az gives a^d
+    fmpz_poly_get_coeff_fmpz(out, state->denominator, 1);
+    fmpz_neg(out, out);
+    fmpz_pow_ui(out, out, (ulong)d);
+    return;
   }
-  one_coeff(ctx, out, d);
+  int derivative = 1;
+  for (int t = d; t > 1; t /= 2) {
+    slong length = (slong)(t / 2) + 1;
+    split(state->qe, state->qo, state->denominator, (slong)t + 1);
+    if (!derivative || (t % 2)) {
+      if (derivative) {
+        fmpz_poly_derivative(state->numerator, state->denominator);
+        fmpz_poly_shift_left(state->numerator, state->numerator, 1);
+        fmpz_poly_neg(state->numerator, state->numerator);
+        derivative = 0;
+      }
+      split(state->pe, state->po, state->numerator, (slong)t + 1);
+      if (t % 2) {
+        fmpz_poly_mullow(state->numerator, state->po, state->qe, length);
+        fmpz_poly_mullow(state->product, state->pe, state->qo, length);
+      } else {
+        fmpz_poly_mullow(state->numerator, state->pe, state->qe, length);
+        fmpz_poly_mullow(state->product, state->po, state->qo, length - 1);
+        fmpz_poly_shift_left(state->product, state->product, 1);
+      }
+      fmpz_poly_sub(state->numerator, state->numerator, state->product);
+    }
+    fmpz_poly_sqrlow(state->denominator, state->qe, length);
+    fmpz_poly_sqrlow(state->product, state->qo, length - 1);
+    fmpz_poly_shift_left(state->product, state->product, 1);
+    fmpz_poly_sub(state->denominator, state->denominator, state->product);
+    assert_unit_denominator(state->denominator);
+  }
+  // Q(0) = 1, so the coefficient is P_1 - P_0 Q_1
+  if (derivative) {
+    fmpz_poly_get_coeff_fmpz(out, state->denominator, 1);
+    fmpz_neg(out, out);
+  } else {
+    fmpz_poly_get_coeff_fmpz(out, state->numerator, 1);
+    if (state->numerator->length && state->denominator->length > 1) {
+      fmpz_submul(out, state->numerator->coeffs,
+                  state->denominator->coeffs + 1);
+    }
+  }
 }
 
 void compute_gf_divisor_sum(orb_ctx_t ctx, fmpz_t sum, const int *word) {
@@ -67,12 +93,15 @@ void compute_gf_divisor_sum(orb_ctx_t ctx, fmpz_t sum, const int *word) {
     }
     word = state->threshold;
   }
+  fmpz_poly_one(state->source);
+  for (int i = 1; i <= ctx->n; i++) {
+    fmpz_poly_set_coeff_si(state->source, i, (slong)word[i] - ctx->q);
+  }
   fmpz_set(sum, state->base);
   for (int t = 0; t < state->divisors.count; t++) {
     const fmpz *weight = fmpz_mat_entry(state->divisors.weight, t, 0);
     if (!fmpz_is_zero(weight)) {
-      count_comparison_complement(ctx, state->term, word,
-                                  state->divisors.value[t]);
+      complement(state, state->term, state->divisors.value[t]);
       fmpz_submul(sum, weight, state->term);
     }
   }
