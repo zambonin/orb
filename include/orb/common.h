@@ -41,7 +41,7 @@ typedef struct {
 typedef struct {
   divisor_terms_t divisors;
   int *threshold;
-  fmpz_t base, term;
+  fmpz_t base, term, fixed, linear, quadratic, gap;
   fmpz_poly_t source, numerator, denominator, pe, po, qe, qo, product;
 } gf_state_t;
 

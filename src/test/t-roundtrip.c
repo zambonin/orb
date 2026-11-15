@@ -49,8 +49,8 @@ static void check_cell(int n, int k, flint_rand_t state) {
 }
 
 int main(void) {
-  const int cells[][2] = {{1, 2},   {2, INT_MAX}, {4, INT_MAX}, {32, 2},
-                          {60, 16}, {64, 8192},   {128, 2}};
+  const int cells[][2] = {{1, 2},  {1, INT_MAX}, {2, INT_MAX}, {4, INT_MAX},
+                          {32, 2}, {60, 16},     {64, 8192},   {128, 2}};
   flint_rand_t state;
 
   flint_rand_init(state);

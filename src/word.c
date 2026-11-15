@@ -139,7 +139,11 @@ static void unrank_search(int *word, const fmpz_t rank, orb_ctx_t ctx) {
 
 void unrank_lyndon(int *word, const fmpz_t rank, orb_ctx_t ctx) {
   assert_rank(rank, ctx->total);
-  unrank_search(word, rank, ctx);
+  if (ctx->method == WORD_METHOD_GF) {
+    unrank_gf(word, rank, ctx);
+  } else {
+    unrank_search(word, rank, ctx);
+  }
 }
 
 void get_total_mass(fmpz_t out, const necklace_mass_t *model) {

@@ -17,6 +17,8 @@ void compute_necklace_masses(fmpz_mat_t mass, const fmpz_mat_t weights,
 
 void compute_gf_divisor_sum(orb_ctx_t ctx, fmpz_t sum, const int *word);
 
+void unrank_gf(int *word, const fmpz_t rank, orb_ctx_t ctx);
+
 void rank_gf(orb_ctx_t ctx, fmpz_t rank, const int *word);
 
 void rank_sw(orb_ctx_t ctx, fmpz_t rank, const int *word);
