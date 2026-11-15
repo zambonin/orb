@@ -38,6 +38,11 @@
 │  Word symbols and ranks are one-based. Ranking accepts arbitrary word      │
 │  thresholds.                                                               │
 │                                                                            │
+│  Run `./benchmark.sh` to measure time and memory across a grid of          │
+│  word lengths and alphabet sizes. Time is the median over tested ranks;    │
+│  memory is the peak live FLINT/GMP heap payload, excluding the stack and   │
+│  allocator headers. Benchmarking requires GNU Parallel and awk.            │
+│                                                                            │
 └────────────────────────────────────────────────────────────────────────────┘
 
 [1] https://doi.org/10.1016/j.jda.2017.01.003

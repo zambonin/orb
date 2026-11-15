@@ -2,3 +2,4 @@
 /liborb.a
 /src/test/t-*
 !/src/test/t-*.c
+/src/bench/compare
