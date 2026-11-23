@@ -146,26 +146,25 @@ void unrank_gf(int *word, const fmpz_t rank, orb_ctx_t ctx) {
   int p = 1;
   int active = 0;
   int tail_ready = 0;
+  int last = state->divisors.count - 1;
+  int has_full_mass =
+      last >= 0 && state->divisors.value[last] == ctx->n &&
+      !fmpz_is_zero(fmpz_mat_entry(state->divisors.weight, last, 0));
   for (int m = 1; m <= ctx->n; m++) {
     int first = m == 1 ? 1 : word[m - p];
     int lo = first;
     if (m > ctx->n / 2) {
-      if (first < ctx->q) {
+      if (first < ctx->q && has_full_mass) {
         // for 2m > n, only divisor n varies
         if (!tail_ready) {
           fmpz_poly_inv_series(state->numerator, state->source,
                                (slong)ctx->n - m + 1);
           tail_ready = 1;
         }
-        int last = state->divisors.count - 1;
-        if (last >= 0 && state->divisors.value[last] == ctx->n) {
-          fmpz_poly_get_coeff_fmpz(state->term, state->numerator, ctx->n - m);
-          fmpz_mul_ui(state->term, state->term, (ulong)ctx->n);
-          fmpz_mul(state->term, state->term,
-                   fmpz_mat_entry(state->divisors.weight, last, 0));
-        } else {
-          fmpz_zero(state->term);
-        }
+        fmpz_poly_get_coeff_fmpz(state->term, state->numerator, ctx->n - m);
+        fmpz_mul_ui(state->term, state->term, (ulong)ctx->n);
+        fmpz_mul(state->term, state->term,
+                 fmpz_mat_entry(state->divisors.weight, last, 0));
         assert_mass_nonnegative(state->term);
         if (!fmpz_is_zero(state->term)) {
           // q - c <= (last - target)/slope

@@ -1,9 +1,8 @@
 #include "orb/test.h"
 
-static void check_cell(int n, int k, ulong shift) {
+static void check_cell(int n, int k, ulong shift, const slong *mass,
+                       const slong *weight) {
   const int periods[] = {1, 2, 3, 6};
-  const slong mass[] = {1, 2, 0, 3};
-  const slong weight[] = {3, 3, -3, 3};
   int count = n == 1 ? 1 : 4;
   fmpz_mat_t masses, weights;
   fmpz_t scale, total, rank, residual, actual;
@@ -16,7 +15,8 @@ static void check_cell(int n, int k, ulong shift) {
   fmpz_set_ui(scale, 6);
   for (int i = 0; i < count; i++) {
     fmpz_set_si(fmpz_mat_entry(masses, i, 0), mass[i]);
-    fmpz_set_si(fmpz_mat_entry(weights, i, 0), n == 1 ? 6 : weight[i]);
+    fmpz_set_si(fmpz_mat_entry(weights, i, 0),
+                n == 1 ? 6 * mass[0] : weight[i]);
     fmpz_mul_2exp(fmpz_mat_entry(masses, i, 0), fmpz_mat_entry(masses, i, 0),
                   shift);
     fmpz_mul_2exp(fmpz_mat_entry(weights, i, 0), fmpz_mat_entry(weights, i, 0),
@@ -72,12 +72,18 @@ static void check_cell(int n, int k, ulong shift) {
 }
 
 int main(void) {
-  const int cells[][2] = {{1, 3}, {6, 1}, {6, 2}, {6, 3}};
+  const int cells[][2] = {{1, 3}, {6, 1}, {6, 2}, {6, 3}, {6, 5}};
+  const slong mixed_mass[] = {1, 2, 0, 3};
+  const slong mixed_weight[] = {3, 3, -3, 3};
+  const slong period_three_mass[] = {0, 0, 1, 0};
+  const slong period_three_weight[] = {-2, 0, 2, 0};
 
   for (size_t i = 0; i < ARRAY_LENGTH(cells); i++) {
-    check_cell(cells[i][0], cells[i][1], 0);
-    check_cell(cells[i][0], cells[i][1], 100);
+    check_cell(cells[i][0], cells[i][1], 0, mixed_mass, mixed_weight);
+    check_cell(cells[i][0], cells[i][1], 100, mixed_mass, mixed_weight);
   }
+  // q = 5 reaches the quadratic search; period 3 gives zero slopes
+  check_cell(6, 5, 100, period_three_mass, period_three_weight);
   flint_cleanup_master();
   puts("necklace: both mass representations invert enumerated weighted ranks");
   return 0;

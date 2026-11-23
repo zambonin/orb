@@ -188,7 +188,7 @@ void unrank_necklace_mass(necklace_mass_t *model, const fmpz_t rank, int *word,
     fmpz_add_ui(residual, residual, 1);
     fmpz_clear(quotient);
   } else {
-    unrank_search(word, rank, model->ctx);
+    unrank_gf(word, rank, model->ctx);
     fmpz_sub(residual, rank, model->ctx->selected);
     fmpz_add(residual, residual,
              fmpz_mat_entry(model->mass, get_fkm_period(word, model->n), 0));
