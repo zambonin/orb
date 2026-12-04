@@ -71,9 +71,10 @@ static void complement(gf_state_t *state, fmpz_t out, int d) {
   }
 }
 
-static void numerator_from(gf_state_t *state, fmpz_t out, int first,
-                           const fmpz_t fixed) {
-  fmpz_set(out, fixed);
+static void candidate_numerator(gf_state_t *state, fmpz_t out, int first,
+                                int m, int deficit) {
+  fmpz_poly_set_coeff_si(state->source, m, -(slong)deficit);
+  fmpz_set(out, state->fixed);
   for (int t = first; t < state->divisors.count; t++) {
     const fmpz *weight = fmpz_mat_entry(state->divisors.weight, t, 0);
     if (!fmpz_is_zero(weight)) {
@@ -134,6 +135,85 @@ void rank_gf(orb_ctx_t ctx, fmpz_t rank, const int *word) {
   fmpz_divexact_ui(rank, rank, (ulong)ctx->n);
 }
 
+static int select_by_search(orb_ctx_t ctx, int m, int first, int active) {
+  gf_state_t *state = &ctx->state.gf;
+  // for 2m <= n < 3m, the deficit is quadratic in t
+  int quadratic = m > ctx->n / 3 && ctx->q - first > 3;
+
+  if (quadratic) {
+    candidate_numerator(state, ctx->candidate, active, m, 1);
+    fmpz_sub(state->linear, ctx->selected, ctx->candidate);
+    candidate_numerator(state, ctx->candidate, active, m, 2);
+    fmpz_sub(state->quadratic, ctx->selected, ctx->candidate);
+    fmpz_submul_ui(state->quadratic, state->linear, 2);
+    fmpz_sub(state->gap, ctx->selected, ctx->target);
+  }
+
+  int lower = 0;
+  int upper = ctx->q - first;
+  while (lower < upper) {
+    int t = lower + (upper - lower + 1) / 2;
+    int passes;
+    if (quadratic) {
+      quadratic_deficit(ctx, (ulong)t);
+      passes = fmpz_cmp(ctx->candidate, state->gap) <= 0;
+    } else {
+      candidate_numerator(state, ctx->candidate, active, m, t);
+      passes = fmpz_cmp(ctx->candidate, ctx->target) >= 0;
+      if (passes) {
+        fmpz_set(ctx->selected, ctx->candidate);
+      }
+    }
+    if (passes) {
+      lower = t;
+    } else {
+      upper = t - 1;
+    }
+  }
+  if (quadratic) {
+    quadratic_deficit(ctx, (ulong)lower);
+    fmpz_sub(ctx->selected, ctx->selected, ctx->candidate);
+  }
+  fmpz_poly_set_coeff_si(state->source, m, -(slong)lower);
+  return ctx->q - lower;
+}
+
+// for 2m > n, the mass is linear in q - c
+static int select_tail(orb_ctx_t ctx, int m, int first,
+                       const fmpz *full_weight, int *tail_ready) {
+  gf_state_t *state = &ctx->state.gf;
+  if (first == ctx->q || full_weight == NULL) {
+    return first;
+  }
+  if (!*tail_ready) {
+    fmpz_poly_inv_series(state->numerator, state->source,
+                         (slong)ctx->n - m + 1);
+    *tail_ready = 1;
+  }
+  fmpz_poly_get_coeff_fmpz(state->term, state->numerator, ctx->n - m);
+  fmpz_mul_ui(state->term, state->term, (ulong)ctx->n);
+  fmpz_mul(state->term, state->term, full_weight);
+  assert_mass_nonnegative(state->term);
+  if (fmpz_is_zero(state->term)) {
+    return first;
+  }
+
+  fmpz_sub(ctx->candidate, ctx->selected, ctx->target);
+  assert_mass_nonnegative(ctx->candidate);
+  ulong range = (ulong)(ctx->q - first);
+  ulong skip;
+  if (range == 1) {
+    skip = fmpz_cmp(ctx->candidate, state->term) >= 0;
+  } else {
+    fmpz_fdiv_q(ctx->candidate, ctx->candidate, state->term);
+    skip = fmpz_cmp_ui(ctx->candidate, range) >= 0
+               ? range
+               : fmpz_get_ui(ctx->candidate);
+  }
+  fmpz_submul_ui(ctx->selected, state->term, skip);
+  return ctx->q - (int)skip;
+}
+
 void unrank_gf(int *word, const fmpz_t rank, orb_ctx_t ctx) {
   gf_state_t *state = &ctx->state.gf;
   fmpz_mul_ui(ctx->target, rank, (ulong)ctx->n);
@@ -147,43 +227,16 @@ void unrank_gf(int *word, const fmpz_t rank, orb_ctx_t ctx) {
   int active = 0;
   int tail_ready = 0;
   int last = state->divisors.count - 1;
-  int has_full_mass =
-      last >= 0 && state->divisors.value[last] == ctx->n &&
-      !fmpz_is_zero(fmpz_mat_entry(state->divisors.weight, last, 0));
+  const fmpz *full_weight = NULL;
+  if (last >= 0 && state->divisors.value[last] == ctx->n &&
+      !fmpz_is_zero(fmpz_mat_entry(state->divisors.weight, last, 0))) {
+    full_weight = fmpz_mat_entry(state->divisors.weight, last, 0);
+  }
   for (int m = 1; m <= ctx->n; m++) {
     int first = m == 1 ? 1 : word[m - p];
-    int lo = first;
+    int label;
     if (m > ctx->n / 2) {
-      if (first < ctx->q && has_full_mass) {
-        // for 2m > n, only divisor n varies
-        if (!tail_ready) {
-          fmpz_poly_inv_series(state->numerator, state->source,
-                               (slong)ctx->n - m + 1);
-          tail_ready = 1;
-        }
-        fmpz_poly_get_coeff_fmpz(state->term, state->numerator, ctx->n - m);
-        fmpz_mul_ui(state->term, state->term, (ulong)ctx->n);
-        fmpz_mul(state->term, state->term,
-                 fmpz_mat_entry(state->divisors.weight, last, 0));
-        assert_mass_nonnegative(state->term);
-        if (!fmpz_is_zero(state->term)) {
-          // q - c <= (last - target)/slope
-          fmpz_sub(ctx->candidate, ctx->selected, ctx->target);
-          assert_mass_nonnegative(ctx->candidate);
-          ulong range = (ulong)(ctx->q - first);
-          ulong skip;
-          if (range == 1) {
-            skip = fmpz_cmp(ctx->candidate, state->term) >= 0;
-          } else {
-            fmpz_fdiv_q(ctx->candidate, ctx->candidate, state->term);
-            skip = fmpz_cmp_ui(ctx->candidate, range) >= 0
-                       ? range
-                       : fmpz_get_ui(ctx->candidate);
-          }
-          lo = ctx->q - (int)skip;
-          fmpz_submul_ui(ctx->selected, state->term, skip);
-        }
-      }
+      label = select_tail(ctx, m, first, full_weight, &tail_ready);
     } else {
       while (active < state->divisors.count &&
              state->divisors.value[active] < m) {
@@ -195,48 +248,10 @@ void unrank_gf(int *word, const fmpz_t rank, orb_ctx_t ctx) {
         }
         active++;
       }
-      if (m > ctx->n / 3 && ctx->q - first > 3) {
-        // for 2m <= n < 3m, the deficit is quadratic in t
-        fmpz_poly_set_coeff_si(state->source, m, -1);
-        numerator_from(state, ctx->candidate, active, state->fixed);
-        fmpz_sub(state->linear, ctx->selected, ctx->candidate);
-        fmpz_poly_set_coeff_si(state->source, m, -2);
-        numerator_from(state, ctx->candidate, active, state->fixed);
-        fmpz_sub(state->quadratic, ctx->selected, ctx->candidate);
-        fmpz_submul_ui(state->quadratic, state->linear, 2);
-        fmpz_sub(state->gap, ctx->selected, ctx->target);
-        int lower = 0;
-        int upper = ctx->q - first;
-        while (lower < upper) {
-          int t = lower + (upper - lower + 1) / 2;
-          quadratic_deficit(ctx, (ulong)t);
-          if (fmpz_cmp(ctx->candidate, state->gap) <= 0) {
-            lower = t;
-          } else {
-            upper = t - 1;
-          }
-        }
-        quadratic_deficit(ctx, (ulong)lower);
-        fmpz_sub(ctx->selected, ctx->selected, ctx->candidate);
-        lo = ctx->q - lower;
-      } else {
-        int hi = ctx->q;
-        while (lo < hi) {
-          int c = lo + ((hi - lo) / 2);
-          fmpz_poly_set_coeff_si(state->source, m, (slong)c - ctx->q);
-          numerator_from(state, ctx->candidate, active, state->fixed);
-          if (fmpz_cmp(ctx->candidate, ctx->target) >= 0) {
-            hi = c;
-            fmpz_set(ctx->selected, ctx->candidate);
-          } else {
-            lo = c + 1;
-          }
-        }
-      }
-      fmpz_poly_set_coeff_si(state->source, m, (slong)lo - ctx->q);
+      label = select_by_search(ctx, m, first, active);
     }
-    word[m] = lo;
-    if (lo > first) {
+    word[m] = label;
+    if (label > first) {
       p = m;
     }
   }
