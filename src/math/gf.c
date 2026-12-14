@@ -203,14 +203,12 @@ static int select_tail(orb_ctx_t ctx, int m, int first,
   fmpz_sub(ctx->candidate, ctx->selected, ctx->target);
   assert_mass_nonnegative(ctx->candidate);
   ulong range = (ulong)(ctx->q - first);
-  ulong skip;
-  if (range == 1) {
-    skip = fmpz_cmp(ctx->candidate, state->term) >= 0;
-  } else {
+  ulong skip = range;
+  // below range * slope, the quotient fits in a word
+  fmpz_mul_ui(state->gap, state->term, range);
+  if (fmpz_cmp(ctx->candidate, state->gap) < 0) {
     fmpz_fdiv_q(ctx->candidate, ctx->candidate, state->term);
-    skip = fmpz_cmp_ui(ctx->candidate, range) >= 0
-               ? range
-               : fmpz_get_ui(ctx->candidate);
+    skip = fmpz_get_ui(ctx->candidate);
   }
   fmpz_submul_ui(ctx->selected, state->term, skip);
   return ctx->q - (int)skip;
