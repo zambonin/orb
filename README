@@ -38,13 +38,35 @@
 │  Word symbols and ranks are one-based. Ranking accepts arbitrary word      │
 │  thresholds.                                                               │
 │                                                                            │
+└────────────────────────────────────────────────────────────────────────────┘
+
+┌─ Benchmarks ───────────────────────────────────────────────────────────────┐
+│                                                                            │
 │  Run `./benchmark.sh` to measure time and memory across a grid of          │
 │  word lengths and alphabet sizes. Time is the median over tested ranks;    │
 │  memory is the peak live FLINT/GMP heap payload, excluding the stack and   │
 │  allocator headers. Benchmarking requires GNU Parallel, awk and gnuplot.   │
+│                                                                            │
+│  One can shield CPU cores so measurement is less noisy with the Makefile   │
+│  at [4]. Suppose it is cloned at `/tmp/noise`, then issue the following    │
+│  commands to compare the performance of the implemented algorithms:        │
+│                                                                            │
+│    make -C /tmp/noise SHIELD_CPUS="$(seq 1 15)"                            │
+│    bash -c 'echo $$ | sudo tee /sys/fs/cgroup/shield/cgroup.procs >&2 &&   │
+│      exec ./benchmark.sh -n 128 -k 128 -t' > time.csv                      │
+│    make -C /tmp/noise clean                                                │
+│                                                                            │
+│  The last command undoes all changes made by the Makefile. If the system   │
+│  has fewer or more than 16 cores, adjust SHIELD_CPUS.                      │
+│                                                                            │
+│  As heap allocation does not change if multiple cores are being used, it   │
+│  can be measured by issuing the command below.                             │
+│                                                                            │
+│    ./benchmark.sh -n 128 -k 128 -m > memory.csv                            │
 │                                                                            │
 └────────────────────────────────────────────────────────────────────────────┘
 
 [1] https://doi.org/10.1016/j.jda.2017.01.003
 [2] https://www.socs.uoguelph.ca/~sawada/prog/ranking_necklaces.c
 [3] https://doi.org/10.1137/15M1043248
+[4] https://gist.github.com/987cfed2afefb892723ded8252ae5565
