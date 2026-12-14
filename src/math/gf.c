@@ -21,7 +21,7 @@ static void split(fmpz_poly_t even, fmpz_poly_t odd, const fmpz_poly_t poly,
 }
 
 // Bostan--Mori (2021), Algorithm 1, adapted.
-static void complement(gf_state_t *state, fmpz_t out, int d) {
+static void extract(gf_state_t *state, fmpz_t out, int d, int derivative) {
   fmpz_poly_set_trunc(state->denominator, state->source, (slong)d + 1);
   if (state->denominator->length <= 2) {
     // Q = 1 - az gives a^d
@@ -30,7 +30,9 @@ static void complement(gf_state_t *state, fmpz_t out, int d) {
     fmpz_pow_ui(out, out, (ulong)d);
     return;
   }
-  int derivative = 1;
+  if (!derivative) {
+    fmpz_poly_one(state->numerator);
+  }
   for (int t = d; t > 1; t /= 2) {
     slong length = (slong)(t / 2) + 1;
     split(state->qe, state->qo, state->denominator, (slong)t + 1);
@@ -69,6 +71,10 @@ static void complement(gf_state_t *state, fmpz_t out, int d) {
                   state->denominator->coeffs + 1);
     }
   }
+}
+
+static void complement(gf_state_t *state, fmpz_t out, int d) {
+  extract(state, out, d, 1);
 }
 
 static void candidate_numerator(gf_state_t *state, fmpz_t out, int first,
@@ -180,17 +186,13 @@ static int select_by_search(orb_ctx_t ctx, int m, int first, int active) {
 
 // for 2m > n, the mass is linear in q - c
 static int select_tail(orb_ctx_t ctx, int m, int first,
-                       const fmpz *full_weight, int *tail_ready) {
+                       const fmpz *full_weight) {
   gf_state_t *state = &ctx->state.gf;
   if (first == ctx->q || full_weight == NULL) {
     return first;
   }
-  if (!*tail_ready) {
-    fmpz_poly_inv_series(state->numerator, state->source,
-                         (slong)ctx->n - m + 1);
-    *tail_ready = 1;
-  }
-  fmpz_poly_get_coeff_fmpz(state->term, state->numerator, ctx->n - m);
+  // the slope is [z^(n - m)] 1/(1 - B(z))
+  extract(state, state->term, ctx->n - m, 0);
   fmpz_mul_ui(state->term, state->term, (ulong)ctx->n);
   fmpz_mul(state->term, state->term, full_weight);
   assert_mass_nonnegative(state->term);
@@ -225,7 +227,6 @@ void unrank_gf(int *word, const fmpz_t rank, orb_ctx_t ctx) {
   }
   int p = 1;
   int active = 0;
-  int tail_ready = 0;
   int last = state->divisors.count - 1;
   const fmpz *full_weight = NULL;
   if (last >= 0 && state->divisors.value[last] == ctx->n &&
@@ -236,7 +237,7 @@ void unrank_gf(int *word, const fmpz_t rank, orb_ctx_t ctx) {
     int first = m == 1 ? 1 : word[m - p];
     int label;
     if (m > ctx->n / 2) {
-      label = select_tail(ctx, m, first, full_weight, &tail_ready);
+      label = select_tail(ctx, m, first, full_weight);
     } else {
       while (active < state->divisors.count &&
              state->divisors.value[active] < m) {
